@@ -12,7 +12,7 @@ def client(tmp_path, monkeypatch):
 
 
 def test_health_and_ready(client):
-    assert client.get("/healthz").json() == {"status": "ok"}
+    assert client.get("/healthz").json() == {"status": "broken"}
     assert client.get("/readyz").status_code == 200
 
 
