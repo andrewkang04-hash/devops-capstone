@@ -1,4 +1,4 @@
-# devops-capstone
+# devops-capstone: my DevOps learning project
 
 A small to-do API (taskapi) that I build, ship and operate as a DevOps learning project.
 
