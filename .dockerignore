@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+tests
+infra
+ansible
+k8s
+argocd
+docs
+kubeconfig
+*.db
