@@ -11,3 +11,4 @@ ansible/inventory.ini
 *.tfstate
 *.tfstate.*
 *.tfplan
+tfplan

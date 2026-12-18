@@ -1,0 +1,64 @@
+---
+- name: Harden the server and install k3s
+  hosts: k3s
+  become: true
+  tasks:
+    - name: Update apt cache and upgrade packages
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: safe
+        cache_valid_time: 3600
+
+    - name: Install unattended-upgrades for automatic security patches
+      ansible.builtin.apt:
+        name: unattended-upgrades
+        state: present
+
+    - name: Turn off SSH password logins (keys only)
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/99-hardening.conf
+        content: |
+          PasswordAuthentication no
+          PermitRootLogin no
+        mode: "0644"
+      notify: Restart ssh
+
+    - name: Download the k3s installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/bin/k3s-install.sh
+        mode: "0755"
+
+    - name: Install k3s (skipped if already installed)
+      ansible.builtin.command: /usr/local/bin/k3s-install.sh
+      args:
+        creates: /usr/local/bin/k3s
+      environment:
+        INSTALL_K3S_EXEC: "--tls-san {{ inventory_hostname }}"
+
+    - name: Wait until the node reports Ready
+      ansible.builtin.command: k3s kubectl wait --for=condition=Ready node --all --timeout=60s
+      register: node_ready
+      until: node_ready.rc == 0 # the node object can take a few seconds to appear
+      retries: 10
+      delay: 10
+      changed_when: false
+
+    - name: Read the cluster's admin kubeconfig
+      ansible.builtin.slurp:
+        src: /etc/rancher/k3s/k3s.yaml
+      register: kubeconfig_raw
+
+    - name: Save it on your laptop, pointed at the server's public IP
+      ansible.builtin.copy:
+        content: "{{ kubeconfig_raw.content | b64decode | replace('https://127.0.0.1:6443', 'https://' ~ inventory_hostname ~ ':6443') }}"
+        dest: "{{ playbook_dir }}/../kubeconfig"
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+
+  handlers:
+    - name: Restart ssh
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
